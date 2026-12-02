@@ -1,0 +1,19 @@
+ICT LAB 13 – ERROR LOG
+
+Project: ICT Lab 13
+
+Errors encountered:
+
+1. Cloudflare Embedding API Error
+   HTTPError: 429 Client Error: Too Many Requests.
+
+   Cause: Cloudflare API returned a rate-limit response during embedding generation.
+
+   Action: Reduced batch size and attempted retry logic.
+
+   Status: Embedding generation could not be completed successfully.
+
+2. Embedding Generation
+   The create_embeddings(texts) function encountered an HTTP error while sending requests to Cloudflare.
+
+   Status: Pending successful API response.
