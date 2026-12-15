@@ -1,3 +1,16 @@
+[project]
+name = "study-assistant"
+version = "1.0.0"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "requests",
+    "python-dotenv",
+    "groq",
+    "pinecone",
+    "pydantic"
+]
 
 [tool.vercel]
 entrypoint = "main:app"
