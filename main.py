@@ -197,3 +197,12 @@ def chat(request: ChatRequest):
 @app.get("/")
 def home():
     return FileResponse("public/index.html")
+
+@app.get("/style.css")
+def get_css():
+    return FileResponse("public/style.css", media_type="text/css")
+
+
+@app.get("/script.js")
+def get_js():
+    return FileResponse("public/script.js", media_type="application/javascript")

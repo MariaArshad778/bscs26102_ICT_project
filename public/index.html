@@ -1,74 +1,88 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PDF Chatbot</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; padding: 0 10px; }
-    #chat { border: 1px solid #ccc; height: 400px; overflow-y: auto; padding: 10px; margin-bottom: 10px; }
-    .msg { margin: 8px 0; padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; }
-    .user { background: #d9ecff; text-align: right; }
-    .bot { background: #f0f0f0; }
-    #row { display: flex; gap: 8px; }
-    #input { flex: 1; padding: 8px; }
-    button { padding: 8px 16px; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Assistant — RAG Chatbot</title>
+  <!-- External stylesheet kept separate inside public/ -->
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h2>PDF Chatbot</h2>
-  <div id="chat"></div>
-  <div id="row">
-    <input id="input" placeholder="Ask a question about the PDF...">
-    <button id="send">Send</button>
+  <div class="app-shell">
+    <!-- Top header with assistant title, live status, and New Chat button -->
+    <header class="chat-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <!-- Simple chat-sparkle SVG icon -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <path d="M12 7v4"></path>
+            <path d="M10 9h4"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Study Assistant</h1>
+          <p>RAG-Powered Q&amp;A Chatbot</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="status-badge" class="status-badge" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">Ready</span>
+        </span>
+        <button id="new-chat-btn" class="new-chat-btn" type="button" title="Start a fresh conversation">
+          New Chat
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable chat message area -->
+    <main id="chat-container" class="chat-messages" aria-live="polite" aria-label="Chat conversation">
+      <!-- Shown when conversation is empty -->
+      <section id="welcome-screen" class="welcome-screen">
+        <div class="welcome-icon" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+        </div>
+        <h2>How can I help you study today?</h2>
+        <p>Ask any question about your study topic and get clear, concise answers.</p>
+
+        <!-- Clickable starter questions for quick testing -->
+        <div class="prompt-suggestions" aria-label="Suggested questions">
+          <button type="button" class="prompt-chip">What is artificial intelligence?</button>
+          <button type="button" class="prompt-chip">How are machine learning and deep learning related?</button>
+          <button type="button" class="prompt-chip">What are the major applications of Artificial Intelligence?</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom input bar -->
+    <footer class="chat-footer">
+      <form id="chat-form" class="chat-form">
+        <textarea
+          id="user-input"
+          class="chat-input"
+          rows="1"
+          placeholder="Ask a question about your study topic..."
+          aria-label="Ask a question"
+          required
+        ></textarea>
+        <button id="send-btn" class="send-btn" type="submit" aria-label="Send message">
+          <span class="send-label">Send</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+      <p class="input-hint">Press <kbd>Enter</kbd> to send &middot; <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</p>
+    </footer>
   </div>
 
-  <script>
-    const chat = document.getElementById("chat");
-    const input = document.getElementById("input");
-    const button = document.getElementById("send");
-
-    // One id per page load = one chat. Refreshing the page starts a new chat.
-    const sessionId = crypto.randomUUID();
-
-    function addMessage(text, who) {
-      const div = document.createElement("div");
-      div.className = "msg " + who;
-      div.textContent = text;
-      chat.appendChild(div);
-      chat.scrollTop = chat.scrollHeight;
-      return div;
-    }
-
-    async function send() {
-      const message = input.value.trim();
-      if (!message) return;
-
-      addMessage(message, "user");
-      input.value = "";
-      button.disabled = true;
-      const reply = addMessage("Thinking...", "bot");
-
-      try {
-        const response = await fetch("/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: message, session_id: sessionId })
-        });
-        if (!response.ok) throw new Error("Server error " + response.status);
-        const data = await response.json();
-        reply.textContent = data.answer;
-      } catch (error) {
-        reply.textContent = "Error: " + error.message;
-      }
-
-      button.disabled = false;
-      input.focus();
-    }
-
-    button.addEventListener("click", send);
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
-  </script>
+  <!-- External JavaScript kept separate inside public/ -->
+  <script src="script.js" defer></script>
 </body>
 </html>
