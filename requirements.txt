@@ -1,7 +1,7 @@
-
 fastapi
 uvicorn
-groq
-pinecone
 requests
 python-dotenv
+groq
+pinecone
+pydantic
