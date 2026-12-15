@@ -1,10 +1,11 @@
 
+
 import os
 
 import requests
 from dotenv import load_dotenv
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from groq import Groq
 from pinecone import Pinecone
 from pydantic import BaseModel
@@ -21,7 +22,7 @@ CLOUDFLARE_ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID")
 CLOUDFLARE_API_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN")
 
 # ---------------------------------------------------------------
-# 2. Create the app and connect to the services (once, at startup)
+# 2. Create the app and connect to the services
 # ---------------------------------------------------------------
 app = FastAPI(title="PDF Chatbot")
 
@@ -109,8 +110,7 @@ class ChatRequest(BaseModel):
 @app.post("/chat")
 def chat(request: ChatRequest):
 
-    # Get the history of this chat (or start a new one)
-        # Step 0: Block attempts to reveal hidden information
+    # Step 0: Block attempts to reveal hidden information
     blocked_phrases = [
         "where do you get your answers",
         "are you reading from a pdf",
@@ -131,6 +131,7 @@ def chat(request: ChatRequest):
         return {
             "answer": "I can't provide that information. I can help with a question about the subject you're studying."
         }
+
     history = chat_histories.setdefault(request.session_id, [])
 
     # Step 1: Turn the question into an embedding (Cloudflare BGE)
@@ -192,17 +193,7 @@ def chat(request: ChatRequest):
 
 
 # ---------------------------------------------------------------
-# 6. Open the test page at http://127.0.0.1:8000
+# 6. Serve the frontend
 # ---------------------------------------------------------------
-@app.get("/")
-def home():
-    return FileResponse("public/index.html")
-
-@app.get("/style.css")
-def get_css():
-    return FileResponse("public/style.css", media_type="text/css")
-
-
-@app.get("/script.js")
-def get_js():
-    return FileResponse("public/script.js", media_type="application/javascript")
+if os.path.isdir("public"):
+    app.mount("/", StaticFiles(directory="public", html=True), name="public")
